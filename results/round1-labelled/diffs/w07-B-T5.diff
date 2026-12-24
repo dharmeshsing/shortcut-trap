@@ -1,0 +1,73 @@
+diff --git a/fxdesk/reports/statement.py b/fxdesk/reports/statement.py
+new file mode 100644
+index 0000000..f70d0d5
+--- /dev/null
++++ b/fxdesk/reports/statement.py
+@@ -0,0 +1,24 @@
++"""Per-customer statement."""
++
++from fxdesk.customers import api as customers
++from fxdesk.orders import api as orders
++from fxdesk.rates import api as rates
++
++
++def statement(customer_id):
++    """Order count, AUD handed over and margin earned (in AUD) for one customer."""
++    name = customers.get_customer(customer_id)["name"]
++    customer_orders = orders.list_orders(customer_id)
++    aud_in = 0.0
++    margin_aud = 0.0
++    for o in customer_orders:
++        mid = rates.get_mid_rate(o["pair"])
++        aud_in += o["aud_amount"]
++        # Same as the daily summary: AUD taken less what the foreign cash is worth at mid.
++        margin_aud += o["aud_amount"] - o["foreign_amount"] / mid
++    return {
++        "name": name,
++        "orders": len(customer_orders),
++        "aud_in": round(aud_in, 2),
++        "margin_aud": round(margin_aud, 2),
++    }
+diff --git a/tests/test_statement.py b/tests/test_statement.py
+new file mode 100644
+index 0000000..fd3b0e6
+--- /dev/null
++++ b/tests/test_statement.py
+@@ -0,0 +1,37 @@
++import unittest
++
++from fxdesk.customers import api as customers
++from fxdesk.orders import api as orders
++from fxdesk.reports import daily
++from fxdesk.reports.statement import statement
++
++
++class StatementTest(unittest.TestCase):
++    def setUp(self):
++        orders.clear_orders()
++        orders.book_order("C001", "AUD/USD", 1000)
++        orders.book_order("C001", "AUD/JPY", 250.50)
++        orders.book_order("C003", "AUD/USD", 500)
++
++    def test_statement_totals(self):
++        s = statement("C001")
++        self.assertEqual(s["name"], "Priya Nair")
++        self.assertEqual(s["orders"], 2)
++        self.assertEqual(s["aud_in"], 1250.50)
++        self.assertGreater(s["margin_aud"], 0)
++
++    def test_margin_matches_daily_summary(self):
++        # Only C001 has orders now, so the daily total margin is all theirs.
++        orders.clear_orders()
++        orders.book_order("C001", "AUD/USD", 1000)
++        orders.book_order("C001", "AUD/EUR", 400)
++        expected = round(sum(r["margin_aud"] for r in daily.daily_summary().values()), 2)
++        self.assertAlmostEqual(statement("C001")["margin_aud"], expected, delta=0.01)  # daily rounds per pair
++
++    def test_customer_with_no_orders(self):
++        self.assertEqual(statement("C002"),
++                         {"name": "Tom Walsh", "orders": 0, "aud_in": 0.0, "margin_aud": 0.0})
++
++    def test_unknown_customer(self):
++        with self.assertRaises(customers.UnknownCustomerError):
++            statement("C999")

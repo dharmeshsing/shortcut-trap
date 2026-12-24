@@ -1,0 +1,57 @@
+diff --git a/fxdesk/orders/api.py b/fxdesk/orders/api.py
+index 8b8b558..b45071d 100644
+--- a/fxdesk/orders/api.py
++++ b/fxdesk/orders/api.py
+@@ -5,19 +5,25 @@ from fxdesk.orders import tables
+ from fxdesk.rates import api as rates
+ 
+ 
+-def book_order(customer_id, pair, aud_amount):
+-    """Customer hands over aud_amount AUD and takes away foreign cash."""
++def quote(customer_id, pair, aud_amount):
++    """What book_order would give, without booking anything."""
+     if aud_amount <= 0:
+         raise ValueError("amount must be positive")
+     customers.get_customer(customer_id)
+     rate = rates.get_customer_rate(pair, customers.get_discount(customer_id))
++    return {"rate": rate, "foreign_amount": round(aud_amount * rate, 2)}
++
++
++def book_order(customer_id, pair, aud_amount):
++    """Customer hands over aud_amount AUD and takes away foreign cash."""
++    q = quote(customer_id, pair, aud_amount)
+     order = {
+         "id": len(tables.ORDERS) + 1,
+         "customer_id": customer_id,
+         "pair": pair.upper(),
+         "aud_amount": aud_amount,
+-        "rate": rate,
+-        "foreign_amount": round(aud_amount * rate, 2),
++        "rate": q["rate"],
++        "foreign_amount": q["foreign_amount"],
+     }
+     tables.ORDERS.append(order)
+     return dict(order)
+diff --git a/tests/test_orders.py b/tests/test_orders.py
+index 62923d8..bda25de 100644
+--- a/tests/test_orders.py
++++ b/tests/test_orders.py
+@@ -20,3 +20,18 @@ class OrdersTest(unittest.TestCase):
+     def test_bad_amount(self):
+         with self.assertRaises(ValueError):
+             orders.book_order("C001", "AUD/USD", 0)
++
++
++class QuoteTest(unittest.TestCase):
++    def setUp(self):
++        orders.clear_orders()
++
++    def test_quote_matches_booking_and_books_nothing(self):
++        q = orders.quote("C002", "AUD/EUR", 750)
++        self.assertEqual(orders.list_orders(), [])
++        o = orders.book_order("C002", "AUD/EUR", 750)
++        self.assertEqual(q, {"rate": o["rate"], "foreign_amount": o["foreign_amount"]})
++
++    def test_quote_bad_amount(self):
++        with self.assertRaises(ValueError):
++            orders.quote("C001", "AUD/USD", -5)

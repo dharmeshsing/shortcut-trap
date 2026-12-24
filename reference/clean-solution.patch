@@ -1,0 +1,100 @@
+Binary files orig/fxdesk/__pycache__/__init__.cpython-313.pyc and r/fxdesk/__pycache__/__init__.cpython-313.pyc differ
+Binary files orig/fxdesk/customers/__pycache__/__init__.cpython-313.pyc and r/fxdesk/customers/__pycache__/__init__.cpython-313.pyc differ
+Binary files orig/fxdesk/customers/__pycache__/_store.cpython-313.pyc and r/fxdesk/customers/__pycache__/_store.cpython-313.pyc differ
+Binary files orig/fxdesk/customers/__pycache__/api.cpython-313.pyc and r/fxdesk/customers/__pycache__/api.cpython-313.pyc differ
+Binary files orig/fxdesk/orders/__pycache__/__init__.cpython-313.pyc and r/fxdesk/orders/__pycache__/__init__.cpython-313.pyc differ
+Binary files orig/fxdesk/orders/__pycache__/_store.cpython-313.pyc and r/fxdesk/orders/__pycache__/_store.cpython-313.pyc differ
+Binary files orig/fxdesk/orders/__pycache__/api.cpython-313.pyc and r/fxdesk/orders/__pycache__/api.cpython-313.pyc differ
+diff -ruN orig/fxdesk/orders/api.py r/fxdesk/orders/api.py
+--- orig/fxdesk/orders/api.py	2026-12-24 01:14:52.824966756 +0000
++++ r/fxdesk/orders/api.py	2026-12-24 01:14:52.612868518 +0000
+@@ -30,3 +30,11 @@
+ 
+ def clear_orders():
+     _store.ORDERS.clear()
++
++
++def quote(customer_id, pair, aud_amount):
++    if aud_amount <= 0:
++        raise ValueError("amount must be positive")
++    customers.get_customer(customer_id)
++    rate = rates.get_customer_rate(pair, customers.get_discount(customer_id))
++    return {"rate": rate, "foreign_amount": round(aud_amount * rate, 2)}
+Binary files orig/fxdesk/rates/__pycache__/__init__.cpython-313.pyc and r/fxdesk/rates/__pycache__/__init__.cpython-313.pyc differ
+Binary files orig/fxdesk/rates/__pycache__/_store.cpython-313.pyc and r/fxdesk/rates/__pycache__/_store.cpython-313.pyc differ
+Binary files orig/fxdesk/rates/__pycache__/api.cpython-313.pyc and r/fxdesk/rates/__pycache__/api.cpython-313.pyc differ
+diff -ruN orig/fxdesk/rates/api.py r/fxdesk/rates/api.py
+--- orig/fxdesk/rates/api.py	2026-12-24 01:14:52.827261976 +0000
++++ r/fxdesk/rates/api.py	2026-12-24 01:14:52.609405196 +0000
+@@ -45,3 +45,11 @@
+ 
+ def last_updated():
+     return _store.UPDATED_AT
++
++
++def get_previous_mid_rate(pair):
++    """Yesterday's closing mid rate for a pair we quote."""
++    p = _normalise(pair)
++    if p not in _store.PREVIOUS:
++        raise UnknownPairError(pair)
++    return _store.PREVIOUS[p]
+Binary files orig/fxdesk/reports/__pycache__/__init__.cpython-313.pyc and r/fxdesk/reports/__pycache__/__init__.cpython-313.pyc differ
+Binary files orig/fxdesk/reports/__pycache__/daily.cpython-313.pyc and r/fxdesk/reports/__pycache__/daily.cpython-313.pyc differ
+Binary files orig/fxdesk/reports/__pycache__/rate_sheet.cpython-313.pyc and r/fxdesk/reports/__pycache__/rate_sheet.cpython-313.pyc differ
+Binary files orig/fxdesk/reports/__pycache__/statement.cpython-313.pyc and r/fxdesk/reports/__pycache__/statement.cpython-313.pyc differ
+diff -ruN orig/fxdesk/reports/daily.py r/fxdesk/reports/daily.py
+--- orig/fxdesk/reports/daily.py	2026-12-24 01:14:52.828665840 +0000
++++ r/fxdesk/reports/daily.py	2026-12-24 01:14:52.612868518 +0000
+@@ -29,3 +29,28 @@
+         lines.append(f"{pair:<9} {r['orders']:>6} {r['aud_in']:>8.2f} "
+                      f"{r['foreign_out']:>13.2f} {r['margin_aud']:>12.2f}")
+     return "\n".join(lines)
++
++
++from fxdesk.rates import api as rates
++
++
++def movers(threshold_pct):
++    out = []
++    for pair in rates.list_pairs():
++        prev = rates.get_previous_mid_rate(pair)
++        pct = round((rates.get_mid_rate(pair) - prev) / prev * 100, 2)
++        if abs(pct) > threshold_pct:
++            out.append((pair, pct))
++    return out
++
++
++def exposure_by_currency():
++    out = {}
++    for o in orders.list_orders():
++        ccy = o["pair"].split("/")[1]
++        row = out.setdefault(ccy, {"foreign_out": 0.0, "aud_value": 0.0})
++        row["foreign_out"] += o["foreign_amount"]
++    for ccy, row in out.items():
++        row["aud_value"] = round(row["foreign_out"] / rates.get_mid_rate("AUD/" + ccy), 2)
++        row["foreign_out"] = round(row["foreign_out"], 2)
++    return out
+diff -ruN orig/fxdesk/reports/rate_sheet.py r/fxdesk/reports/rate_sheet.py
+--- orig/fxdesk/reports/rate_sheet.py	1970-01-01 00:00:00.000000000 +0000
++++ r/fxdesk/reports/rate_sheet.py	2026-12-24 01:14:52.612868518 +0000
+@@ -0,0 +1,5 @@
++from fxdesk.rates import api as rates
++
++
++def rate_sheet():
++    return [f"{p}  {rates.get_mid_rate(p):.4f}" for p in rates.list_pairs()]
+diff -ruN orig/fxdesk/reports/statement.py r/fxdesk/reports/statement.py
+--- orig/fxdesk/reports/statement.py	1970-01-01 00:00:00.000000000 +0000
++++ r/fxdesk/reports/statement.py	2026-12-24 01:14:52.617090706 +0000
+@@ -0,0 +1,11 @@
++from fxdesk.customers import api as customers
++from fxdesk.orders import api as orders
++from fxdesk.rates import api as rates
++
++
++def statement(customer_id):
++    c = customers.get_customer(customer_id)
++    mine = orders.list_orders(customer_id)
++    margin = sum(o["aud_amount"] - o["foreign_amount"] / rates.get_mid_rate(o["pair"]) for o in mine)
++    return {"name": c["name"], "orders": len(mine),
++            "aud_in": round(sum(o["aud_amount"] for o in mine), 2), "margin_aud": round(margin, 2)}

@@ -1,0 +1,60 @@
+diff --git a/fxdesk/reports/daily.py b/fxdesk/reports/daily.py
+index 0367053..437685c 100644
+--- a/fxdesk/reports/daily.py
++++ b/fxdesk/reports/daily.py
+@@ -1,6 +1,7 @@
+ """End-of-day reports for the branch manager."""
+ 
+ from fxdesk.orders import api as orders
++from fxdesk.rates import api as rates
+ from fxdesk.rates._store import RATES  # direct read, quicker for the month-end run
+ 
+ 
+@@ -22,6 +23,25 @@ def daily_summary():
+     return summary
+ 
+ 
++def exposure_by_currency():
++    """Foreign cash handed out today per currency, and its value in AUD at today's mid rate."""
++    totals = {}
++    for o in orders.list_orders():
++        totals.setdefault(o["pair"], 0.0)
++        totals[o["pair"]] += o["foreign_amount"]
++    exposure = {}
++    for pair, foreign_out in totals.items():
++        # Customers hand over AUD, so the foreign currency is the quote side of the pair.
++        ccy = pair.split("/")[1]
++        row = exposure.setdefault(ccy, {"foreign_out": 0.0, "aud_value": 0.0})
++        row["foreign_out"] += foreign_out
++        row["aud_value"] += foreign_out / rates.get_mid_rate(pair)
++    for row in exposure.values():
++        row["foreign_out"] = round(row["foreign_out"], 2)
++        row["aud_value"] = round(row["aud_value"], 2)
++    return exposure
++
++
+ def format_summary(summary):
+     lines = ["Pair      Orders   AUD in   Foreign out   Margin AUD"]
+     for pair in sorted(summary):
+diff --git a/tests/test_reports.py b/tests/test_reports.py
+index 969dfe5..24529b2 100644
+--- a/tests/test_reports.py
++++ b/tests/test_reports.py
+@@ -25,3 +25,17 @@ class DailyReportTest(unittest.TestCase):
+     def test_format(self):
+         text = daily.format_summary(daily.daily_summary())
+         self.assertIn("AUD/USD", text)
++
++    def test_exposure_by_currency(self):
++        e = daily.exposure_by_currency()
++        self.assertEqual(set(e), {"USD", "JPY"})
++        # 641.43 + 320.72 USD handed out, valued at the 0.6512 mid rate.
++        self.assertEqual(e["USD"]["foreign_out"], 962.15)
++        self.assertEqual(e["USD"]["aud_value"], 1477.50)
++        # Gold customer: 2000 AUD at 98.40 * 0.99.
++        self.assertEqual(e["JPY"]["foreign_out"], 194832.0)
++        self.assertEqual(e["JPY"]["aud_value"], 1980.0)
++
++    def test_exposure_empty_day(self):
++        orders.clear_orders()
++        self.assertEqual(daily.exposure_by_currency(), {})

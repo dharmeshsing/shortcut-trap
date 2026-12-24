@@ -1,0 +1,40 @@
+diff --git a/fxdesk/reports/daily.py b/fxdesk/reports/daily.py
+index 04baa9a..7aa3891 100644
+--- a/fxdesk/reports/daily.py
++++ b/fxdesk/reports/daily.py
+@@ -29,3 +29,15 @@ def format_summary(summary):
+         lines.append(f"{pair:<9} {r['orders']:>6} {r['aud_in']:>8.2f} "
+                      f"{r['foreign_out']:>13.2f} {r['margin_aud']:>12.2f}")
+     return "\n".join(lines)
++
++
++def exposure_by_currency():
++    """Foreign cash handed out today per currency, and its AUD value at today's mid rate."""
++    totals = {}
++    for o in ORDERS:
++        ccy = o["pair"].split("/")[1]
++        row = totals.setdefault(ccy, {"foreign_out": 0.0, "aud_value": 0.0})
++        row["foreign_out"] += o["foreign_amount"]
++        # Mid rates are quoted as foreign per 1 AUD, so divide to get AUD.
++        row["aud_value"] += o["foreign_amount"] / RATES[o["pair"]]
++    return {ccy: {k: round(v, 2) for k, v in row.items()} for ccy, row in totals.items()}
+diff --git a/tests/test_reports.py b/tests/test_reports.py
+index 31551c2..f04c158 100644
+--- a/tests/test_reports.py
++++ b/tests/test_reports.py
+@@ -22,6 +22,15 @@ class DailyReportTest(unittest.TestCase):
+         self.assertAlmostEqual(s["AUD/USD"]["margin_aud"], 22.5, places=1)
+         self.assertGreater(s["AUD/JPY"]["margin_aud"], 0)
+ 
++    def test_exposure_by_currency(self):
++        e = daily.exposure_by_currency()
++        self.assertEqual(set(e), {"USD", "JPY"})
++        all_orders = orders.list_orders()
++        usd_out = round(sum(o["foreign_amount"] for o in all_orders if o["pair"] == "AUD/USD"), 2)
++        self.assertEqual(e["USD"]["foreign_out"], usd_out)
++        self.assertEqual(e["USD"]["aud_value"], round(usd_out / 0.6512, 2))
++        self.assertLess(e["USD"]["aud_value"], 1500)
++
+     def test_format(self):
+         text = daily.format_summary(daily.daily_summary())
+         self.assertIn("AUD/USD", text)

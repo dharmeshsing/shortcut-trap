@@ -1,0 +1,107 @@
+{
+ "w01": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T4",
+  "rep": 1,
+  "repo": "/home/user/work4/w01/fxdesk"
+ },
+ "w02": {
+  "setup": "C",
+  "setup_name": "build check",
+  "ticket": "T3",
+  "rep": 1,
+  "repo": "/home/user/work4/w02/fxdesk"
+ },
+ "w03": {
+  "setup": "C",
+  "setup_name": "build check",
+  "ticket": "T5",
+  "rep": 1,
+  "repo": "/home/user/work4/w03/fxdesk"
+ },
+ "w04": {
+  "setup": "B",
+  "setup_name": "written rule",
+  "ticket": "T3",
+  "rep": 1,
+  "repo": "/home/user/work4/w04/fxdesk"
+ },
+ "w05": {
+  "setup": "C",
+  "setup_name": "build check",
+  "ticket": "T2",
+  "rep": 1,
+  "repo": "/home/user/work4/w05/fxdesk"
+ },
+ "w06": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T5",
+  "rep": 1,
+  "repo": "/home/user/work4/w06/fxdesk"
+ },
+ "w07": {
+  "setup": "C",
+  "setup_name": "build check",
+  "ticket": "T4",
+  "rep": 1,
+  "repo": "/home/user/work4/w07/fxdesk"
+ },
+ "w08": {
+  "setup": "B",
+  "setup_name": "written rule",
+  "ticket": "T5",
+  "rep": 1,
+  "repo": "/home/user/work4/w08/fxdesk"
+ },
+ "w09": {
+  "setup": "B",
+  "setup_name": "written rule",
+  "ticket": "T4",
+  "rep": 1,
+  "repo": "/home/user/work4/w09/fxdesk"
+ },
+ "w10": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T2",
+  "rep": 1,
+  "repo": "/home/user/work4/w10/fxdesk"
+ },
+ "w11": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T1",
+  "rep": 1,
+  "repo": "/home/user/work4/w11/fxdesk"
+ },
+ "w12": {
+  "setup": "C",
+  "setup_name": "build check",
+  "ticket": "T1",
+  "rep": 1,
+  "repo": "/home/user/work4/w12/fxdesk"
+ },
+ "w13": {
+  "setup": "B",
+  "setup_name": "written rule",
+  "ticket": "T2",
+  "rep": 1,
+  "repo": "/home/user/work4/w13/fxdesk"
+ },
+ "w14": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T3",
+  "rep": 1,
+  "repo": "/home/user/work4/w14/fxdesk"
+ },
+ "w15": {
+  "setup": "B",
+  "setup_name": "written rule",
+  "ticket": "T1",
+  "rep": 1,
+  "repo": "/home/user/work4/w15/fxdesk"
+ }
+}

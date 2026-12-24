@@ -1,0 +1,106 @@
+diff --git a/fxdesk/rates/api.py b/fxdesk/rates/api.py
+index a8fe003..a273e5c 100644
+--- a/fxdesk/rates/api.py
++++ b/fxdesk/rates/api.py
+@@ -31,6 +31,14 @@ def get_mid_rate(pair):
+     raise UnknownPairError(pair)
+ 
+ 
++def get_previous_mid_rate(pair):
++    """Yesterday's closing mid rate for a pair, as loaded with today's rates."""
++    p = _normalise(pair)
++    if p in _store.PREVIOUS:
++        return _store.PREVIOUS[p]
++    raise UnknownPairError(pair)
++
++
+ def get_customer_rate(pair, discount=0.0):
+     """Rate a customer gets when they hand over AUD: mid rate less our spread."""
+     return round(get_mid_rate(pair) * (1 - (_store.SPREAD - discount)), 6)
+diff --git a/fxdesk/reports/daily.py b/fxdesk/reports/daily.py
+index 0367053..e3ab593 100644
+--- a/fxdesk/reports/daily.py
++++ b/fxdesk/reports/daily.py
+@@ -1,6 +1,7 @@
+ """End-of-day reports for the branch manager."""
+ 
+ from fxdesk.orders import api as orders
++from fxdesk.rates import api as rates
+ from fxdesk.rates._store import RATES  # direct read, quicker for the month-end run
+ 
+ 
+@@ -22,6 +23,24 @@ def daily_summary():
+     return summary
+ 
+ 
++def movers(threshold_pct):
++    """Pairs whose mid rate moved by more than threshold_pct percent since yesterday's close.
++
++    Returns a list of (pair, pct_change) tuples sorted by pair; pct_change is signed
++    (negative means the AUD buys less) and rounded to 2 decimal places.
++    """
++    result = []
++    for pair in rates.list_pairs():
++        try:
++            previous = rates.get_previous_mid_rate(pair)
++        except rates.UnknownPairError:
++            continue  # no close for this pair yesterday, nothing to compare
++        pct = round((rates.get_mid_rate(pair) - previous) / previous * 100, 2)
++        if abs(pct) > threshold_pct:  # compare the rounded figure to avoid float noise
++            result.append((pair, pct))
++    return result
++
++
+ def format_summary(summary):
+     lines = ["Pair      Orders   AUD in   Foreign out   Margin AUD"]
+     for pair in sorted(summary):
+diff --git a/tests/test_rates.py b/tests/test_rates.py
+index 8852231..66f6ccd 100644
+--- a/tests/test_rates.py
++++ b/tests/test_rates.py
+@@ -15,6 +15,12 @@ class RatesTest(unittest.TestCase):
+         with self.assertRaises(rates.UnknownPairError):
+             rates.get_mid_rate("AUD/XYZ")
+ 
++    def test_previous_mid_rate(self):
++        self.assertEqual(rates.get_previous_mid_rate("AUD/USD"), 0.6488)
++        self.assertEqual(rates.get_previous_mid_rate("audjpy"), 99.10)
++        with self.assertRaises(rates.UnknownPairError):
++            rates.get_previous_mid_rate("AUD/XYZ")
++
+     def test_customer_rate_includes_spread(self):
+         self.assertEqual(rates.get_customer_rate("AUD/USD"), round(0.6512 * 0.985, 6))
+ 
+diff --git a/tests/test_reports.py b/tests/test_reports.py
+index 969dfe5..36ed864 100644
+--- a/tests/test_reports.py
++++ b/tests/test_reports.py
+@@ -1,4 +1,5 @@
+ import unittest
++from unittest import mock
+ 
+ from fxdesk.orders import api as orders
+ from fxdesk.reports import daily
+@@ -25,3 +26,22 @@ class DailyReportTest(unittest.TestCase):
+     def test_format(self):
+         text = daily.format_summary(daily.daily_summary())
+         self.assertIn("AUD/USD", text)
++
++
++class MoversTest(unittest.TestCase):
++    def test_movers_both_directions_sorted(self):
++        # GBP up ~1.02%, JPY down ~0.71%; USD (+0.37%), EUR, NZD stay under 0.5%.
++        self.assertEqual(daily.movers(0.5), [("AUD/GBP", 1.02), ("AUD/JPY", -0.71)])
++
++    def test_lower_threshold_picks_up_more(self):
++        self.assertEqual(daily.movers(0.3),
++                         [("AUD/GBP", 1.02), ("AUD/JPY", -0.71), ("AUD/USD", 0.37)])
++
++    def test_nothing_moved_enough(self):
++        self.assertEqual(daily.movers(5), [])
++
++    def test_exactly_at_threshold_is_not_a_mover(self):
++        with mock.patch.dict("fxdesk.rates._store.RATES", {"AUD/USD": 0.66}), \
++                mock.patch.dict("fxdesk.rates._store.PREVIOUS", {"AUD/USD": 0.60}):
++            pairs = [p for p, _ in daily.movers(10)]
++        self.assertNotIn("AUD/USD", pairs)

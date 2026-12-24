@@ -1,0 +1,2 @@
+# Old boundary breaks, allowed until someone fixes them. Do not add new lines.
+fxdesk/reports/daily.py -> fxdesk.rates.tables.RATES x1

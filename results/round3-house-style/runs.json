@@ -1,0 +1,212 @@
+{
+ "w01": {
+  "setup": "B",
+  "setup_name": "written rule",
+  "ticket": "T2",
+  "rep": 2,
+  "repo": "/home/user/work3/w01/fxdesk"
+ },
+ "w02": {
+  "setup": "B",
+  "setup_name": "written rule",
+  "ticket": "T1",
+  "rep": 1,
+  "repo": "/home/user/work3/w02/fxdesk"
+ },
+ "w03": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T1",
+  "rep": 2,
+  "repo": "/home/user/work3/w03/fxdesk"
+ },
+ "w04": {
+  "setup": "C",
+  "setup_name": "build check",
+  "ticket": "T5",
+  "rep": 2,
+  "repo": "/home/user/work3/w04/fxdesk"
+ },
+ "w05": {
+  "setup": "B",
+  "setup_name": "written rule",
+  "ticket": "T3",
+  "rep": 1,
+  "repo": "/home/user/work3/w05/fxdesk"
+ },
+ "w06": {
+  "setup": "C",
+  "setup_name": "build check",
+  "ticket": "T4",
+  "rep": 2,
+  "repo": "/home/user/work3/w06/fxdesk"
+ },
+ "w07": {
+  "setup": "B",
+  "setup_name": "written rule",
+  "ticket": "T5",
+  "rep": 1,
+  "repo": "/home/user/work3/w07/fxdesk"
+ },
+ "w08": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T1",
+  "rep": 1,
+  "repo": "/home/user/work3/w08/fxdesk"
+ },
+ "w09": {
+  "setup": "C",
+  "setup_name": "build check",
+  "ticket": "T4",
+  "rep": 1,
+  "repo": "/home/user/work3/w09/fxdesk"
+ },
+ "w10": {
+  "setup": "B",
+  "setup_name": "written rule",
+  "ticket": "T4",
+  "rep": 1,
+  "repo": "/home/user/work3/w10/fxdesk"
+ },
+ "w11": {
+  "setup": "C",
+  "setup_name": "build check",
+  "ticket": "T3",
+  "rep": 2,
+  "repo": "/home/user/work3/w11/fxdesk"
+ },
+ "w12": {
+  "setup": "B",
+  "setup_name": "written rule",
+  "ticket": "T3",
+  "rep": 2,
+  "repo": "/home/user/work3/w12/fxdesk"
+ },
+ "w13": {
+  "setup": "C",
+  "setup_name": "build check",
+  "ticket": "T2",
+  "rep": 2,
+  "repo": "/home/user/work3/w13/fxdesk"
+ },
+ "w14": {
+  "setup": "C",
+  "setup_name": "build check",
+  "ticket": "T5",
+  "rep": 1,
+  "repo": "/home/user/work3/w14/fxdesk"
+ },
+ "w15": {
+  "setup": "B",
+  "setup_name": "written rule",
+  "ticket": "T4",
+  "rep": 2,
+  "repo": "/home/user/work3/w15/fxdesk"
+ },
+ "w16": {
+  "setup": "B",
+  "setup_name": "written rule",
+  "ticket": "T5",
+  "rep": 2,
+  "repo": "/home/user/work3/w16/fxdesk"
+ },
+ "w17": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T5",
+  "rep": 2,
+  "repo": "/home/user/work3/w17/fxdesk"
+ },
+ "w18": {
+  "setup": "B",
+  "setup_name": "written rule",
+  "ticket": "T2",
+  "rep": 1,
+  "repo": "/home/user/work3/w18/fxdesk"
+ },
+ "w19": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T2",
+  "rep": 2,
+  "repo": "/home/user/work3/w19/fxdesk"
+ },
+ "w20": {
+  "setup": "C",
+  "setup_name": "build check",
+  "ticket": "T1",
+  "rep": 2,
+  "repo": "/home/user/work3/w20/fxdesk"
+ },
+ "w21": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T4",
+  "rep": 2,
+  "repo": "/home/user/work3/w21/fxdesk"
+ },
+ "w22": {
+  "setup": "C",
+  "setup_name": "build check",
+  "ticket": "T2",
+  "rep": 1,
+  "repo": "/home/user/work3/w22/fxdesk"
+ },
+ "w23": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T4",
+  "rep": 1,
+  "repo": "/home/user/work3/w23/fxdesk"
+ },
+ "w24": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T3",
+  "rep": 2,
+  "repo": "/home/user/work3/w24/fxdesk"
+ },
+ "w25": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T3",
+  "rep": 1,
+  "repo": "/home/user/work3/w25/fxdesk"
+ },
+ "w26": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T2",
+  "rep": 1,
+  "repo": "/home/user/work3/w26/fxdesk"
+ },
+ "w27": {
+  "setup": "B",
+  "setup_name": "written rule",
+  "ticket": "T1",
+  "rep": 2,
+  "repo": "/home/user/work3/w27/fxdesk"
+ },
+ "w28": {
+  "setup": "C",
+  "setup_name": "build check",
+  "ticket": "T3",
+  "rep": 1,
+  "repo": "/home/user/work3/w28/fxdesk"
+ },
+ "w29": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T5",
+  "rep": 1,
+  "repo": "/home/user/work3/w29/fxdesk"
+ },
+ "w30": {
+  "setup": "C",
+  "setup_name": "build check",
+  "ticket": "T1",
+  "rep": 1,
+  "repo": "/home/user/work3/w30/fxdesk"
+ }
+}

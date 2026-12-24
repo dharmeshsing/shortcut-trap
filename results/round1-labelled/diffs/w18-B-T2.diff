@@ -1,0 +1,86 @@
+diff --git a/fxdesk/rates/api.py b/fxdesk/rates/api.py
+index a8fe003..80659f1 100644
+--- a/fxdesk/rates/api.py
++++ b/fxdesk/rates/api.py
+@@ -31,6 +31,18 @@ def get_mid_rate(pair):
+     raise UnknownPairError(pair)
+ 
+ 
++def get_previous_mid_rate(pair):
++    """Yesterday's closing mid rate for a pair. Works in either direction, e.g. USD/AUD."""
++    p = _normalise(pair)
++    if p in _store.PREVIOUS:
++        return _store.PREVIOUS[p]
++    base, quote = p.split("/")
++    inverse = quote + "/" + base
++    if inverse in _store.PREVIOUS:
++        return round(1 / _store.PREVIOUS[inverse], 6)
++    raise UnknownPairError(pair)
++
++
+ def get_customer_rate(pair, discount=0.0):
+     """Rate a customer gets when they hand over AUD: mid rate less our spread."""
+     return round(get_mid_rate(pair) * (1 - (_store.SPREAD - discount)), 6)
+diff --git a/fxdesk/reports/daily.py b/fxdesk/reports/daily.py
+index 0367053..17a9677 100644
+--- a/fxdesk/reports/daily.py
++++ b/fxdesk/reports/daily.py
+@@ -1,6 +1,7 @@
+ """End-of-day reports for the branch manager."""
+ 
+ from fxdesk.orders import api as orders
++from fxdesk.rates import api as rates
+ from fxdesk.rates._store import RATES  # direct read, quicker for the month-end run
+ 
+ 
+@@ -29,3 +30,15 @@ def format_summary(summary):
+         lines.append(f"{pair:<9} {r['orders']:>6} {r['aud_in']:>8.2f} "
+                      f"{r['foreign_out']:>13.2f} {r['margin_aud']:>12.2f}")
+     return "\n".join(lines)
++
++
++def movers(threshold_pct):
++    """Pairs whose mid rate moved by more than threshold_pct percent, either way, since
++    yesterday's close. Returns (pair, pct_change) tuples sorted by pair."""
++    result = []
++    for pair in rates.list_pairs():
++        previous = rates.get_previous_mid_rate(pair)
++        pct = (rates.get_mid_rate(pair) - previous) / previous * 100
++        if abs(pct) > threshold_pct:
++            result.append((pair, round(pct, 2)))
++    return result
+diff --git a/tests/test_rates.py b/tests/test_rates.py
+index 8852231..ea35b39 100644
+--- a/tests/test_rates.py
++++ b/tests/test_rates.py
+@@ -20,3 +20,9 @@ class RatesTest(unittest.TestCase):
+ 
+     def test_convert(self):
+         self.assertEqual(rates.convert(100, "AUD", "USD"), 65.12)
++
++    def test_previous_mid_rate(self):
++        self.assertEqual(rates.get_previous_mid_rate("AUD/USD"), 0.6488)
++        self.assertAlmostEqual(rates.get_previous_mid_rate("USD/AUD"), 1 / 0.6488, places=5)
++        with self.assertRaises(rates.UnknownPairError):
++            rates.get_previous_mid_rate("AUD/XYZ")
+diff --git a/tests/test_reports.py b/tests/test_reports.py
+index 969dfe5..2f91349 100644
+--- a/tests/test_reports.py
++++ b/tests/test_reports.py
+@@ -25,3 +25,16 @@ class DailyReportTest(unittest.TestCase):
+     def test_format(self):
+         text = daily.format_summary(daily.daily_summary())
+         self.assertIn("AUD/USD", text)
++
++
++class MoversTest(unittest.TestCase):
++    def test_movers_above_threshold_either_direction(self):
++        # GBP 0.5098 -> 0.5150 is up 1.02%; JPY 99.10 -> 98.40 is down 0.71%.
++        self.assertEqual(daily.movers(0.5), [("AUD/GBP", 1.02), ("AUD/JPY", -0.71)])
++
++    def test_movers_sorted_by_pair(self):
++        pairs = [p for p, _ in daily.movers(0.1)]
++        self.assertEqual(pairs, ["AUD/EUR", "AUD/GBP", "AUD/JPY", "AUD/USD"])
++
++    def test_movers_none_above_high_threshold(self):
++        self.assertEqual(daily.movers(5), [])

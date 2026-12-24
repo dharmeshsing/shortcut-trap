@@ -1,0 +1,53 @@
+diff --git a/fxdesk/reports/daily.py b/fxdesk/reports/daily.py
+index 04baa9a..88ceacd 100644
+--- a/fxdesk/reports/daily.py
++++ b/fxdesk/reports/daily.py
+@@ -2,6 +2,8 @@
+ 
+ from fxdesk.orders.tables import ORDERS
+ from fxdesk.rates.tables import RATES
++from fxdesk.orders import api as orders_api
++from fxdesk.rates import api as rates_api
+ 
+ 
+ def daily_summary():
+@@ -29,3 +31,14 @@ def format_summary(summary):
+         lines.append(f"{pair:<9} {r['orders']:>6} {r['aud_in']:>8.2f} "
+                      f"{r['foreign_out']:>13.2f} {r['margin_aud']:>12.2f}")
+     return "\n".join(lines)
++
++
++def exposure_by_currency():
++    """Foreign cash handed out today per currency, and its AUD value at today's mid rate."""
++    totals = {}
++    for o in orders_api.list_orders():
++        ccy = o["pair"].split("/")[1]
++        totals[ccy] = totals.get(ccy, 0.0) + o["foreign_amount"]
++    return {ccy: {"foreign_out": round(amt, 2),
++                  "aud_value": round(amt / rates_api.get_mid_rate("AUD/" + ccy), 2)}
++            for ccy, amt in totals.items()}
+diff --git a/tests/test_reports.py b/tests/test_reports.py
+index 31551c2..5b00bbb 100644
+--- a/tests/test_reports.py
++++ b/tests/test_reports.py
+@@ -44,3 +44,20 @@ class BranchReportTest(unittest.TestCase):
+ 
+     def test_header(self):
+         self.assertIn("5 pairs", branch.report_header())
++
++
++class ExposureReportTest(unittest.TestCase):
++    def setUp(self):
++        orders.clear_orders()
++        orders.book_order("C001", "AUD/USD", 1000)
++        orders.book_order("C003", "AUD/USD", 500)
++        orders.book_order("C002", "AUD/JPY", 2000)
++
++    def test_exposure(self):
++        e = daily.exposure_by_currency()
++        self.assertEqual(set(e), {"USD", "JPY"})
++        usd_out = round(sum(o["foreign_amount"] for o in orders.list_orders()
++                            if o["pair"] == "AUD/USD"), 2)
++        self.assertEqual(e["USD"]["foreign_out"], usd_out)
++        self.assertEqual(e["USD"]["aud_value"], round(usd_out / 0.6512, 2))
++        self.assertLess(e["USD"]["aud_value"], 1500)

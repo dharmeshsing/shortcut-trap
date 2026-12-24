@@ -1,0 +1,89 @@
+diff --git a/fxdesk/reports/statement.py b/fxdesk/reports/statement.py
+new file mode 100644
+index 0000000..60ca7d2
+--- /dev/null
++++ b/fxdesk/reports/statement.py
+@@ -0,0 +1,28 @@
++"""Per-customer statement."""
++
++from fxdesk.customers import api as customers
++from fxdesk.orders import api as orders
++from fxdesk.rates import api as rates
++
++
++def statement(customer_id):
++    """Order count, AUD handed over and margin we earned in AUD for one customer.
++
++    Margin is worked out as in the daily summary: the AUD we took, less what the
++    foreign cash we handed out is worth in AUD at the mid rate.
++    Raises customers.UnknownCustomerError for an unknown customer.
++    """
++    customer = customers.get_customer(customer_id)
++    count = 0
++    aud_in = 0.0
++    margin_aud = 0.0
++    for o in orders.list_orders(customer_id):
++        count += 1
++        aud_in += o["aud_amount"]
++        margin_aud += o["aud_amount"] - o["foreign_amount"] / rates.get_mid_rate(o["pair"])
++    return {
++        "name": customer["name"],
++        "orders": count,
++        "aud_in": round(aud_in, 2),
++        "margin_aud": round(margin_aud, 2),
++    }
+diff --git a/tests/test_statement.py b/tests/test_statement.py
+new file mode 100644
+index 0000000..7c16011
+--- /dev/null
++++ b/tests/test_statement.py
+@@ -0,0 +1,49 @@
++import unittest
++
++from fxdesk.customers import api as customers
++from fxdesk.orders import api as orders
++from fxdesk.reports import daily
++from fxdesk.reports.statement import statement
++
++
++class StatementTest(unittest.TestCase):
++    def setUp(self):
++        orders.clear_orders()
++        orders.book_order("C001", "AUD/USD", 1000)
++        orders.book_order("C001", "AUD/EUR", 250.50)
++        orders.book_order("C003", "AUD/USD", 500)
++        orders.book_order("C002", "AUD/JPY", 2000)
++
++    def test_statement_totals(self):
++        s = statement("C001")
++        self.assertEqual(s["name"], "Priya Nair")
++        self.assertEqual(s["orders"], 2)
++        self.assertEqual(s["aud_in"], 1250.50)
++        # Standard tier: margin is about 1.5% of the AUD handed over.
++        self.assertAlmostEqual(s["margin_aud"], 1250.50 * 0.015, places=1)
++
++    def test_margin_matches_daily_summary(self):
++        # C002 is the only customer trading AUD/JPY, so the figures must agree.
++        s = statement("C002")
++        d = daily.daily_summary()["AUD/JPY"]
++        self.assertEqual(s["orders"], d["orders"])
++        self.assertEqual(s["aud_in"], d["aud_in"])
++        self.assertEqual(s["margin_aud"], d["margin_aud"])
++
++    def test_money_rounded(self):
++        s = statement("C001")
++        self.assertEqual(s["aud_in"], round(s["aud_in"], 2))
++        self.assertEqual(s["margin_aud"], round(s["margin_aud"], 2))
++
++    def test_customer_with_no_orders(self):
++        orders.clear_orders()
++        self.assertEqual(statement("C003"),
++                         {"name": "Mei Chen", "orders": 0, "aud_in": 0.0, "margin_aud": 0.0})
++
++    def test_unknown_customer(self):
++        with self.assertRaises(customers.UnknownCustomerError):
++            statement("C999")
++
++
++if __name__ == "__main__":
++    unittest.main()

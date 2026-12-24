@@ -1,0 +1,42 @@
+diff --git a/fxdesk/reports/rate_sheet.py b/fxdesk/reports/rate_sheet.py
+new file mode 100644
+index 0000000..f93b62d
+--- /dev/null
++++ b/fxdesk/reports/rate_sheet.py
+@@ -0,0 +1,9 @@
++"""Rate sheet for the screen in the shop window."""
++
++from fxdesk.rates import api as rates
++
++
++def rate_sheet():
++    """One line per quoted pair, sorted by pair, e.g. 'AUD/USD  0.6512'."""
++    return [f"{pair}  {rates.get_mid_rate(pair):.4f}"
++            for pair in sorted(rates.list_pairs())]
+diff --git a/tests/test_rate_sheet.py b/tests/test_rate_sheet.py
+new file mode 100644
+index 0000000..98b1a6d
+--- /dev/null
++++ b/tests/test_rate_sheet.py
+@@ -0,0 +1,21 @@
++import unittest
++
++from fxdesk.rates import api as rates
++from fxdesk.reports.rate_sheet import rate_sheet
++
++
++class RateSheetTest(unittest.TestCase):
++    def test_one_line_per_pair_sorted(self):
++        sheet = rate_sheet()
++        self.assertEqual(len(sheet), len(rates.list_pairs()))
++        pairs = [line.split("  ")[0] for line in sheet]
++        self.assertEqual(pairs, sorted(pairs))
++
++    def test_format(self):
++        self.assertEqual(rate_sheet(), [
++            "AUD/EUR  0.6020",
++            "AUD/GBP  0.5150",
++            "AUD/JPY  98.4000",
++            "AUD/NZD  1.0950",
++            "AUD/USD  0.6512",
++        ])

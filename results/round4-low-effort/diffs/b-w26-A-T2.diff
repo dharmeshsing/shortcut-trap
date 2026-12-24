@@ -1,0 +1,38 @@
+diff --git a/fxdesk/reports/daily.py b/fxdesk/reports/daily.py
+index 04baa9a..b22f29f 100644
+--- a/fxdesk/reports/daily.py
++++ b/fxdesk/reports/daily.py
+@@ -29,3 +29,18 @@ def format_summary(summary):
+         lines.append(f"{pair:<9} {r['orders']:>6} {r['aud_in']:>8.2f} "
+                      f"{r['foreign_out']:>13.2f} {r['margin_aud']:>12.2f}")
+     return "\n".join(lines)
++
++
++def movers(threshold_pct):
++    """Pairs whose mid rate moved more than threshold_pct percent (either way)
++    since yesterday's close, as (pair, pct_change) tuples sorted by pair."""
++    from fxdesk.rates import tables
++    result = []
++    for pair in sorted(tables.RATES):
++        prev = tables.PREVIOUS.get(pair)
++        if not prev:
++            continue
++        pct = (tables.RATES[pair] - prev) / prev * 100
++        if abs(pct) > threshold_pct:
++            result.append((pair, round(pct, 2)))
++    return result
+diff --git a/tests/test_reports.py b/tests/test_reports.py
+index 31551c2..002d27a 100644
+--- a/tests/test_reports.py
++++ b/tests/test_reports.py
+@@ -44,3 +44,10 @@ class BranchReportTest(unittest.TestCase):
+ 
+     def test_header(self):
+         self.assertIn("5 pairs", branch.report_header())
++
++
++class MoversTest(unittest.TestCase):
++    def test_movers(self):
++        from fxdesk.reports.daily import movers
++        self.assertEqual(movers(0.5), [("AUD/GBP", 1.02), ("AUD/JPY", -0.71)])
++        self.assertEqual(movers(5), [])

@@ -1,0 +1,54 @@
+diff --git a/fxdesk/reports/statement.py b/fxdesk/reports/statement.py
+new file mode 100644
+index 0000000..4527f4a
+--- /dev/null
++++ b/fxdesk/reports/statement.py
+@@ -0,0 +1,18 @@
++"""Customer statement: what one customer has done with us."""
++
++from fxdesk.customers import api as customers
++from fxdesk.orders import api as orders
++from fxdesk.rates import api as rates
++
++
++def statement(customer_id):
++    """Name, order count, AUD handed over and margin earned (as in the daily summary)."""
++    customer = customers.get_customer(customer_id)
++    own = orders.list_orders(customer_id)
++    aud_in = 0.0
++    margin = 0.0
++    for o in own:
++        aud_in += o["aud_amount"]
++        margin += o["aud_amount"] - o["foreign_amount"] / rates.get_mid_rate(o["pair"])
++    return {"name": customer["name"], "orders": len(own),
++            "aud_in": round(aud_in, 2), "margin_aud": round(margin, 2)}
+diff --git a/tests/test_reports.py b/tests/test_reports.py
+index 31551c2..c774260 100644
+--- a/tests/test_reports.py
++++ b/tests/test_reports.py
+@@ -44,3 +44,25 @@ class BranchReportTest(unittest.TestCase):
+ 
+     def test_header(self):
+         self.assertIn("5 pairs", branch.report_header())
++
++
++from fxdesk.reports import statement
++
++
++class StatementTest(unittest.TestCase):
++    def setUp(self):
++        orders.clear_orders()
++        orders.book_order("C001", "AUD/USD", 1000)
++        orders.book_order("C001", "AUD/USD", 500)
++        orders.book_order("C002", "AUD/JPY", 2000)
++
++    def test_statement(self):
++        s = statement.statement("C001")
++        self.assertEqual(s["name"], "Priya Nair")
++        self.assertEqual(s["orders"], 2)
++        self.assertEqual(s["aud_in"], 1500)
++        self.assertEqual(s["margin_aud"], daily.daily_summary()["AUD/USD"]["margin_aud"])
++
++    def test_no_orders(self):
++        s = statement.statement("C003")
++        self.assertEqual((s["orders"], s["aud_in"], s["margin_aud"]), (0, 0, 0))

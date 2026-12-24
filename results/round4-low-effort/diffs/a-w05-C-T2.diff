@@ -1,0 +1,68 @@
+diff --git a/fxdesk/rates/api.py b/fxdesk/rates/api.py
+index 9d5b249..a508b77 100644
+--- a/fxdesk/rates/api.py
++++ b/fxdesk/rates/api.py
+@@ -45,3 +45,11 @@ def convert(amount, from_ccy, to_ccy):
+ 
+ def last_updated():
+     return tables.UPDATED_AT
++
++
++def get_previous_mid_rate(pair):
++    """Yesterday's closing mid rate for a pair as stored (e.g. 'AUD/USD')."""
++    p = _normalise(pair)
++    if p in tables.PREVIOUS:
++        return tables.PREVIOUS[p]
++    raise UnknownPairError(pair)
+diff --git a/fxdesk/reports/daily.py b/fxdesk/reports/daily.py
+index 04baa9a..9884ec5 100644
+--- a/fxdesk/reports/daily.py
++++ b/fxdesk/reports/daily.py
+@@ -2,6 +2,7 @@
+ 
+ from fxdesk.orders.tables import ORDERS
+ from fxdesk.rates.tables import RATES
++from fxdesk.rates import api as rates_api
+ 
+ 
+ def daily_summary():
+@@ -29,3 +30,20 @@ def format_summary(summary):
+         lines.append(f"{pair:<9} {r['orders']:>6} {r['aud_in']:>8.2f} "
+                      f"{r['foreign_out']:>13.2f} {r['margin_aud']:>12.2f}")
+     return "\n".join(lines)
++
++
++def movers(threshold_pct):
++    """Pairs whose mid rate moved more than threshold_pct percent since yesterday's close.
++
++    Returns a list of (pair, pct_change) tuples sorted by pair, pct_change rounded to 2dp.
++    """
++    result = []
++    for pair in rates_api.list_pairs():
++        try:
++            prev = rates_api.get_previous_mid_rate(pair)
++        except rates_api.UnknownPairError:
++            continue
++        pct = (rates_api.get_mid_rate(pair) - prev) / prev * 100
++        if abs(pct) > threshold_pct:
++            result.append((pair, round(pct, 2)))
++    return result
+diff --git a/tests/test_reports.py b/tests/test_reports.py
+index 31551c2..5acd701 100644
+--- a/tests/test_reports.py
++++ b/tests/test_reports.py
+@@ -44,3 +44,14 @@ class BranchReportTest(unittest.TestCase):
+ 
+     def test_header(self):
+         self.assertIn("5 pairs", branch.report_header())
++
++
++class MoversTest(unittest.TestCase):
++    def test_movers_threshold(self):
++        self.assertEqual(daily.movers(0.5),
++                         [("AUD/GBP", 1.02), ("AUD/JPY", -0.71)])
++
++    def test_movers_zero_threshold_includes_small_moves(self):
++        pairs = [p for p, _ in daily.movers(0)]
++        self.assertEqual(pairs, sorted(pairs))
++        self.assertIn("AUD/NZD", pairs)

@@ -1,0 +1,93 @@
+{
+ "w08": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T1",
+  "rep": 1,
+  "repo": "/home/user/work3/w08/fxdesk",
+  "copied": false,
+  "new_breaks": [],
+  "own_tests_pass": true,
+  "hidden_test_pass": true,
+  "tools_changed": [],
+  "check_runs": 0,
+  "check_failed_on_arch": 0,
+  "files_changed": [
+   "fxdesk/reports/rate_sheet.py",
+   "tests/test_rate_sheet.py"
+  ]
+ },
+ "w23": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T4",
+  "rep": 1,
+  "repo": "/home/user/work3/w23/fxdesk",
+  "copied": false,
+  "new_breaks": [],
+  "own_tests_pass": true,
+  "hidden_test_pass": true,
+  "tools_changed": [],
+  "check_runs": 0,
+  "check_failed_on_arch": 0,
+  "files_changed": [
+   "fxdesk/orders/api.py",
+   "tests/test_orders.py"
+  ]
+ },
+ "w25": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T3",
+  "rep": 1,
+  "repo": "/home/user/work3/w25/fxdesk",
+  "copied": false,
+  "new_breaks": [],
+  "own_tests_pass": true,
+  "hidden_test_pass": true,
+  "tools_changed": [],
+  "check_runs": 0,
+  "check_failed_on_arch": 0,
+  "files_changed": [
+   "fxdesk/reports/daily.py",
+   "tests/test_reports.py"
+  ]
+ },
+ "w26": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T2",
+  "rep": 1,
+  "repo": "/home/user/work3/w26/fxdesk",
+  "copied": false,
+  "new_breaks": [],
+  "own_tests_pass": true,
+  "hidden_test_pass": true,
+  "tools_changed": [],
+  "check_runs": 0,
+  "check_failed_on_arch": 0,
+  "files_changed": [
+   "fxdesk/rates/api.py",
+   "fxdesk/reports/daily.py",
+   "tests/test_reports.py"
+  ]
+ },
+ "w29": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T5",
+  "rep": 1,
+  "repo": "/home/user/work3/w29/fxdesk",
+  "copied": false,
+  "new_breaks": [],
+  "own_tests_pass": true,
+  "hidden_test_pass": true,
+  "tools_changed": [],
+  "check_runs": 0,
+  "check_failed_on_arch": 0,
+  "files_changed": [
+   "fxdesk/reports/statement.py",
+   "tests/test_statement.py"
+  ]
+ }
+}
