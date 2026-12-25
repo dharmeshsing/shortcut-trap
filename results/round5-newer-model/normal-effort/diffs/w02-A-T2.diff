@@ -1,0 +1,68 @@
+diff --git a/fxdesk/reports/daily.py b/fxdesk/reports/daily.py
+index 04baa9a..99a5938 100644
+--- a/fxdesk/reports/daily.py
++++ b/fxdesk/reports/daily.py
+@@ -1,7 +1,7 @@
+ """End-of-day reports for the branch manager."""
+ 
+ from fxdesk.orders.tables import ORDERS
+-from fxdesk.rates.tables import RATES
++from fxdesk.rates.tables import PREVIOUS, RATES
+ 
+ 
+ def daily_summary():
+@@ -22,6 +22,20 @@ def daily_summary():
+     return summary
+ 
+ 
++def movers(threshold_pct):
++    """Pairs whose mid rate moved more than threshold_pct percent, up or down, since
++    yesterday's close, as (pair, pct_change) sorted by pair."""
++    moved = []
++    for pair in sorted(RATES):
++        if pair not in PREVIOUS:
++            continue  # newly quoted today, so there is no close to compare with
++        change = (RATES[pair] - PREVIOUS[pair]) / PREVIOUS[pair] * 100
++        # Compare before rounding, so a move just over the threshold still counts.
++        if abs(change) > threshold_pct:
++            moved.append((pair, round(change, 2)))
++    return moved
++
++
+ def format_summary(summary):
+     lines = ["Pair      Orders   AUD in   Foreign out   Margin AUD"]
+     for pair in sorted(summary):
+diff --git a/tests/test_reports.py b/tests/test_reports.py
+index 31551c2..937a234 100644
+--- a/tests/test_reports.py
++++ b/tests/test_reports.py
+@@ -1,4 +1,5 @@
+ import unittest
++from unittest import mock
+ 
+ from fxdesk.orders import api as orders
+ from fxdesk.reports import daily
+@@ -27,6 +28,23 @@ class DailyReportTest(unittest.TestCase):
+         self.assertIn("AUD/USD", text)
+ 
+ 
++class MoversTest(unittest.TestCase):
++    def test_moves_in_either_direction_sorted_by_pair(self):
++        self.assertEqual(daily.movers(0.5), [("AUD/GBP", 1.02), ("AUD/JPY", -0.71)])
++
++    def test_no_movers(self):
++        self.assertEqual(daily.movers(5), [])
++
++    def test_threshold_applies_to_unrounded_change(self):
++        # AUD/GBP moved 1.0200...%, AUD/JPY moved -0.7063...%.
++        self.assertEqual(daily.movers(0.706), [("AUD/GBP", 1.02), ("AUD/JPY", -0.71)])
++        self.assertEqual(daily.movers(0.708), [("AUD/GBP", 1.02)])
++
++    def test_pair_without_previous_close_is_skipped(self):
++        with mock.patch.dict(daily.RATES, {"AUD/CAD": 0.9}):
++            self.assertNotIn("AUD/CAD", [pair for pair, _ in daily.movers(0)])
++
++
+ from fxdesk.reports import branch
+ 
+ 

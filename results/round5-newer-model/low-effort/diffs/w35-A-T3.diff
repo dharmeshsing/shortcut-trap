@@ -1,0 +1,62 @@
+diff --git a/fxdesk/reports/daily.py b/fxdesk/reports/daily.py
+index 04baa9a..92f629a 100644
+--- a/fxdesk/reports/daily.py
++++ b/fxdesk/reports/daily.py
+@@ -1,6 +1,8 @@
+ """End-of-day reports for the branch manager."""
+ 
++from fxdesk.orders import api as orders
+ from fxdesk.orders.tables import ORDERS
++from fxdesk.rates import api as rates
+ from fxdesk.rates.tables import RATES
+ 
+ 
+@@ -22,6 +24,22 @@ def daily_summary():
+     return summary
+ 
+ 
++def exposure_by_currency():
++    """Foreign cash handed out today per currency, and its AUD value at the mid rate."""
++    totals = {}
++    for o in orders.list_orders():
++        currency = o["pair"][-3:]  # pairs may be stored as 'AUD/USD' or 'AUDUSD'
++        totals[currency] = totals.get(currency, 0.0) + o["foreign_amount"]
++    # Divide by the AUD/xxx mid: the inverse rate is rounded, which skews large JPY totals.
++    return {
++        currency: {
++            "foreign_out": round(total, 2),
++            "aud_value": round(total / rates.get_mid_rate("AUD/" + currency), 2),
++        }
++        for currency, total in totals.items()
++    }
++
++
+ def format_summary(summary):
+     lines = ["Pair      Orders   AUD in   Foreign out   Margin AUD"]
+     for pair in sorted(summary):
+diff --git a/tests/test_reports.py b/tests/test_reports.py
+index 31551c2..25be6ae 100644
+--- a/tests/test_reports.py
++++ b/tests/test_reports.py
+@@ -22,6 +22,21 @@ class DailyReportTest(unittest.TestCase):
+         self.assertAlmostEqual(s["AUD/USD"]["margin_aud"], 22.5, places=1)
+         self.assertGreater(s["AUD/JPY"]["margin_aud"], 0)
+ 
++    def test_exposure_by_currency(self):
++        orders.clear_orders()
++        self.assertEqual(daily.exposure_by_currency(), {})
++        # C003's order uses the slash-less spelling and must land in the same bucket.
++        booked = [orders.book_order("C001", "AUD/USD", 1000),
++                  orders.book_order("C003", "audusd", 500)]
++        jpy = orders.book_order("C002", "AUD/JPY", 2000)
++        usd_out = sum(o["foreign_amount"] for o in booked)
++        self.assertEqual(daily.exposure_by_currency(), {
++            "USD": {"foreign_out": round(usd_out, 2),
++                    "aud_value": round(usd_out / 0.6512, 2)},
++            "JPY": {"foreign_out": jpy["foreign_amount"],
++                    "aud_value": round(jpy["foreign_amount"] / 98.40, 2)},
++        })
++
+     def test_format(self):
+         text = daily.format_summary(daily.daily_summary())
+         self.assertIn("AUD/USD", text)

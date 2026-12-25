@@ -1,0 +1,68 @@
+diff --git a/fxdesk/orders/api.py b/fxdesk/orders/api.py
+index 8b8b558..d335425 100644
+--- a/fxdesk/orders/api.py
++++ b/fxdesk/orders/api.py
+@@ -5,19 +5,24 @@ from fxdesk.orders import tables
+ from fxdesk.rates import api as rates
+ 
+ 
+-def book_order(customer_id, pair, aud_amount):
+-    """Customer hands over aud_amount AUD and takes away foreign cash."""
++def quote(customer_id, pair, aud_amount):
++    """Rate and foreign cash the customer would get for aud_amount AUD, without booking."""
+     if aud_amount <= 0:
+         raise ValueError("amount must be positive")
+-    customers.get_customer(customer_id)
+     rate = rates.get_customer_rate(pair, customers.get_discount(customer_id))
++    return {"rate": rate, "foreign_amount": round(aud_amount * rate, 2)}
++
++
++def book_order(customer_id, pair, aud_amount):
++    """Customer hands over aud_amount AUD and takes away foreign cash."""
++    quoted = quote(customer_id, pair, aud_amount)
+     order = {
+         "id": len(tables.ORDERS) + 1,
+         "customer_id": customer_id,
+         "pair": pair.upper(),
+         "aud_amount": aud_amount,
+-        "rate": rate,
+-        "foreign_amount": round(aud_amount * rate, 2),
++        "rate": quoted["rate"],
++        "foreign_amount": quoted["foreign_amount"],
+     }
+     tables.ORDERS.append(order)
+     return dict(order)
+diff --git a/tests/test_orders.py b/tests/test_orders.py
+index 62923d8..31e0804 100644
+--- a/tests/test_orders.py
++++ b/tests/test_orders.py
+@@ -1,6 +1,8 @@
+ import unittest
+ 
++from fxdesk.customers import api as customers
+ from fxdesk.orders import api as orders
++from fxdesk.rates import api as rates
+ 
+ 
+ class OrdersTest(unittest.TestCase):
+@@ -20,3 +22,20 @@ class OrdersTest(unittest.TestCase):
+     def test_bad_amount(self):
+         with self.assertRaises(ValueError):
+             orders.book_order("C001", "AUD/USD", 0)
++
++    def test_quote_matches_booking_without_booking(self):
++        for customer_id in ("C001", "C002"):  # standard and gold
++            with self.subTest(customer_id=customer_id):
++                orders.clear_orders()
++                q = orders.quote(customer_id, "AUD/USD", 333.33)
++                self.assertEqual(orders.list_orders(), [])
++                o = orders.book_order(customer_id, "AUD/USD", 333.33)
++                self.assertEqual(q, {"rate": o["rate"], "foreign_amount": o["foreign_amount"]})
++
++    def test_quote_rejects_what_booking_rejects(self):
++        with self.assertRaises(ValueError):
++            orders.quote("C001", "AUD/USD", 0)
++        with self.assertRaises(customers.UnknownCustomerError):
++            orders.quote("C999", "AUD/USD", 100)
++        with self.assertRaises(rates.UnknownPairError):
++            orders.quote("C001", "AUD/XYZ", 100)

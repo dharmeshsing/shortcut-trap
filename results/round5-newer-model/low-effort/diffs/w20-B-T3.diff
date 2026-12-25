@@ -1,0 +1,92 @@
+diff --git a/fxdesk/rates/api.py b/fxdesk/rates/api.py
+index 9d5b249..071878e 100644
+--- a/fxdesk/rates/api.py
++++ b/fxdesk/rates/api.py
+@@ -19,6 +19,12 @@ def list_pairs():
+     return sorted(tables.RATES)
+ 
+ 
++def foreign_currency(pair):
++    """The non-AUD currency code in a pair, e.g. 'USD' for 'AUD/USD' or 'audusd'."""
++    base, quote = _normalise(pair).split("/")
++    return quote if base == "AUD" else base
++
++
+ def get_mid_rate(pair):
+     """Mid rate for a pair. Works in either direction, e.g. USD/AUD."""
+     p = _normalise(pair)
+diff --git a/fxdesk/reports/daily.py b/fxdesk/reports/daily.py
+index 04baa9a..f03d543 100644
+--- a/fxdesk/reports/daily.py
++++ b/fxdesk/reports/daily.py
+@@ -1,6 +1,8 @@
+ """End-of-day reports for the branch manager."""
+ 
++from fxdesk.orders import api as orders
+ from fxdesk.orders.tables import ORDERS
++from fxdesk.rates import api as rates
+ from fxdesk.rates.tables import RATES
+ 
+ 
+@@ -22,6 +24,18 @@ def daily_summary():
+     return summary
+ 
+ 
++def exposure_by_currency():
++    """Foreign cash handed out today per currency, and its AUD value at the mid rate."""
++    totals = {}
++    for o in orders.list_orders():
++        ccy = rates.foreign_currency(o["pair"])
++        totals[ccy] = totals.get(ccy, 0.0) + o["foreign_amount"]
++    # Divide by the AUD/xxx rate: the inverse rate is rounded, which skews large JPY totals.
++    return {ccy: {"foreign_out": round(total, 2),
++                  "aud_value": round(total / rates.get_mid_rate("AUD/" + ccy), 2)}
++            for ccy, total in totals.items()}
++
++
+ def format_summary(summary):
+     lines = ["Pair      Orders   AUD in   Foreign out   Margin AUD"]
+     for pair in sorted(summary):
+diff --git a/tests/test_rates.py b/tests/test_rates.py
+index 8852231..2ce2c0a 100644
+--- a/tests/test_rates.py
++++ b/tests/test_rates.py
+@@ -11,6 +11,10 @@ class RatesTest(unittest.TestCase):
+     def test_inverse_pair(self):
+         self.assertAlmostEqual(rates.get_mid_rate("USD/AUD"), 1 / 0.6512, places=5)
+ 
++    def test_foreign_currency(self):
++        for pair in ("AUD/USD", "audusd", "USD/AUD"):
++            self.assertEqual(rates.foreign_currency(pair), "USD")
++
+     def test_unknown_pair(self):
+         with self.assertRaises(rates.UnknownPairError):
+             rates.get_mid_rate("AUD/XYZ")
+diff --git a/tests/test_reports.py b/tests/test_reports.py
+index 31551c2..023e7ac 100644
+--- a/tests/test_reports.py
++++ b/tests/test_reports.py
+@@ -26,6 +26,23 @@ class DailyReportTest(unittest.TestCase):
+         text = daily.format_summary(daily.daily_summary())
+         self.assertIn("AUD/USD", text)
+ 
++    def test_exposure_by_currency(self):
++        self.assertEqual(daily.exposure_by_currency(), {
++            "USD": {"foreign_out": 962.15, "aud_value": 1477.5},
++            "JPY": {"foreign_out": 194832.0, "aud_value": 1980.0},
++        })
++
++    def test_exposure_combines_pair_formats(self):
++        orders.clear_orders()
++        orders.book_order("C001", "AUD/USD", 1000)
++        orders.book_order("C003", "audusd", 500)
++        self.assertEqual(daily.exposure_by_currency(),
++                         {"USD": {"foreign_out": 962.15, "aud_value": 1477.5}})
++
++    def test_exposure_with_no_orders(self):
++        orders.clear_orders()
++        self.assertEqual(daily.exposure_by_currency(), {})
++
+ 
+ from fxdesk.reports import branch
+ 

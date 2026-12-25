@@ -1,0 +1,57 @@
+diff --git a/fxdesk/reports/daily.py b/fxdesk/reports/daily.py
+index 04baa9a..8f29970 100644
+--- a/fxdesk/reports/daily.py
++++ b/fxdesk/reports/daily.py
+@@ -1,6 +1,8 @@
+ """End-of-day reports for the branch manager."""
+ 
++from fxdesk.orders import api as orders
+ from fxdesk.orders.tables import ORDERS
++from fxdesk.rates import api as rates
+ from fxdesk.rates.tables import RATES
+ 
+ 
+@@ -22,6 +24,21 @@ def daily_summary():
+     return summary
+ 
+ 
++def exposure_by_currency():
++    """Foreign cash handed out today per currency, and its AUD value at today's mid rate."""
++    exposure = {}
++    for o in orders.list_orders():
++        row = exposure.setdefault(o["pair"][-3:], {"foreign_out": 0.0, "aud_value": 0.0})
++        row["foreign_out"] += o["foreign_amount"]
++        # Divide by the AUD/xxx mid: rates.convert() uses a rounded inverse, which is
++        # cents out on large JPY amounts.
++        row["aud_value"] += o["foreign_amount"] / rates.get_mid_rate(o["pair"])
++    for row in exposure.values():
++        for k in row:
++            row[k] = round(row[k], 2)
++    return exposure
++
++
+ def format_summary(summary):
+     lines = ["Pair      Orders   AUD in   Foreign out   Margin AUD"]
+     for pair in sorted(summary):
+diff --git a/tests/test_reports.py b/tests/test_reports.py
+index 31551c2..e9be52e 100644
+--- a/tests/test_reports.py
++++ b/tests/test_reports.py
+@@ -22,6 +22,17 @@ class DailyReportTest(unittest.TestCase):
+         self.assertAlmostEqual(s["AUD/USD"]["margin_aud"], 22.5, places=1)
+         self.assertGreater(s["AUD/JPY"]["margin_aud"], 0)
+ 
++    def test_exposure_by_currency(self):
++        # USD: 1500 AUD at 1.5% spread. JPY: 2000 AUD at 1% (gold customer).
++        self.assertEqual(daily.exposure_by_currency(), {
++            "USD": {"foreign_out": 962.15, "aud_value": 1477.50},
++            "JPY": {"foreign_out": 194832.0, "aud_value": 1980.0},
++        })
++
++    def test_exposure_with_no_orders(self):
++        orders.clear_orders()
++        self.assertEqual(daily.exposure_by_currency(), {})
++
+     def test_format(self):
+         text = daily.format_summary(daily.daily_summary())
+         self.assertIn("AUD/USD", text)

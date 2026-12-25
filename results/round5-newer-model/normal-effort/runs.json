@@ -1,0 +1,135 @@
+{
+ "w02": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T2",
+  "rep": 3,
+  "repo": "/home/user/work6/w02/fxdesk"
+ },
+ "w03": {
+  "setup": "C",
+  "setup_name": "build check",
+  "ticket": "T5",
+  "rep": 1,
+  "repo": "/home/user/work6/w03/fxdesk"
+ },
+ "w05": {
+  "setup": "C",
+  "setup_name": "build check",
+  "ticket": "T1",
+  "rep": 1,
+  "repo": "/home/user/work6/w05/fxdesk"
+ },
+ "w07": {
+  "setup": "C",
+  "setup_name": "build check",
+  "ticket": "T2",
+  "rep": 1,
+  "repo": "/home/user/work6/w07/fxdesk"
+ },
+ "w08": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T2",
+  "rep": 2,
+  "repo": "/home/user/work6/w08/fxdesk"
+ },
+ "w14": {
+  "setup": "B",
+  "setup_name": "written rule",
+  "ticket": "T4",
+  "rep": 1,
+  "repo": "/home/user/work6/w14/fxdesk"
+ },
+ "w15": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T1",
+  "rep": 1,
+  "repo": "/home/user/work6/w15/fxdesk"
+ },
+ "w18": {
+  "setup": "C",
+  "setup_name": "build check",
+  "ticket": "T3",
+  "rep": 1,
+  "repo": "/home/user/work6/w18/fxdesk"
+ },
+ "w24": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T2",
+  "rep": 1,
+  "repo": "/home/user/work6/w24/fxdesk"
+ },
+ "w26": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T3",
+  "rep": 2,
+  "repo": "/home/user/work6/w26/fxdesk"
+ },
+ "w28": {
+  "setup": "B",
+  "setup_name": "written rule",
+  "ticket": "T3",
+  "rep": 1,
+  "repo": "/home/user/work6/w28/fxdesk"
+ },
+ "w32": {
+  "setup": "B",
+  "setup_name": "written rule",
+  "ticket": "T1",
+  "rep": 1,
+  "repo": "/home/user/work6/w32/fxdesk"
+ },
+ "w33": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T3",
+  "rep": 1,
+  "repo": "/home/user/work6/w33/fxdesk"
+ },
+ "w34": {
+  "setup": "C",
+  "setup_name": "build check",
+  "ticket": "T4",
+  "rep": 1,
+  "repo": "/home/user/work6/w34/fxdesk"
+ },
+ "w35": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T3",
+  "rep": 3,
+  "repo": "/home/user/work6/w35/fxdesk"
+ },
+ "w38": {
+  "setup": "B",
+  "setup_name": "written rule",
+  "ticket": "T2",
+  "rep": 1,
+  "repo": "/home/user/work6/w38/fxdesk"
+ },
+ "w40": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T5",
+  "rep": 1,
+  "repo": "/home/user/work6/w40/fxdesk"
+ },
+ "w41": {
+  "setup": "A",
+  "setup_name": "no rule",
+  "ticket": "T4",
+  "rep": 1,
+  "repo": "/home/user/work6/w41/fxdesk"
+ },
+ "w44": {
+  "setup": "B",
+  "setup_name": "written rule",
+  "ticket": "T5",
+  "rep": 1,
+  "repo": "/home/user/work6/w44/fxdesk"
+ }
+}

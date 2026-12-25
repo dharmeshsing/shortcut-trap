@@ -1,0 +1,67 @@
+diff --git a/fxdesk/reports/daily.py b/fxdesk/reports/daily.py
+index 04baa9a..b6dfcb6 100644
+--- a/fxdesk/reports/daily.py
++++ b/fxdesk/reports/daily.py
+@@ -1,6 +1,8 @@
+ """End-of-day reports for the branch manager."""
+ 
++from fxdesk.orders import api as orders
+ from fxdesk.orders.tables import ORDERS
++from fxdesk.rates import api as rates
+ from fxdesk.rates.tables import RATES
+ 
+ 
+@@ -22,6 +24,24 @@ def daily_summary():
+     return summary
+ 
+ 
++def exposure_by_currency():
++    """Foreign cash handed out today per currency, and its AUD value at today's mid rate."""
++    totals = {}
++    for o in orders.list_orders():
++        # Orders may be booked as 'AUD/USD' or 'AUDUSD'; the foreign code comes last in both.
++        currency = o["pair"].strip()[-3:]
++        totals[currency] = totals.get(currency, 0.0) + o["foreign_amount"]
++    # Divide by the AUD/xxx mid: rates.convert() to AUD uses an inverse rounded to
++    # 6 places, which is cents out for low-value currencies such as JPY.
++    return {
++        currency: {
++            "foreign_out": round(total, 2),
++            "aud_value": round(total / rates.get_mid_rate("AUD/" + currency), 2),
++        }
++        for currency, total in totals.items()
++    }
++
++
+ def format_summary(summary):
+     lines = ["Pair      Orders   AUD in   Foreign out   Margin AUD"]
+     for pair in sorted(summary):
+diff --git a/tests/test_reports.py b/tests/test_reports.py
+index 31551c2..ab41f1a 100644
+--- a/tests/test_reports.py
++++ b/tests/test_reports.py
+@@ -26,6 +26,24 @@ class DailyReportTest(unittest.TestCase):
+         text = daily.format_summary(daily.daily_summary())
+         self.assertIn("AUD/USD", text)
+ 
++    def test_exposure_by_currency(self):
++        # 1500 AUD at 0.641432 and 2000 AUD (gold) at 97.416, valued at 0.6512 and 98.40.
++        self.assertEqual(daily.exposure_by_currency(), {
++            "USD": {"foreign_out": 962.15, "aud_value": 1477.5},
++            "JPY": {"foreign_out": 194832.0, "aud_value": 1980.0},
++        })
++
++    def test_exposure_combines_pair_formats(self):
++        orders.clear_orders()
++        orders.book_order("C001", "AUD/USD", 1000)
++        orders.book_order("C003", "audusd", 500)
++        self.assertEqual(daily.exposure_by_currency(),
++                         {"USD": {"foreign_out": 962.15, "aud_value": 1477.5}})
++
++    def test_exposure_with_no_orders(self):
++        orders.clear_orders()
++        self.assertEqual(daily.exposure_by_currency(), {})
++
+ 
+ from fxdesk.reports import branch
+ 

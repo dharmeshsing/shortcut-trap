@@ -1,0 +1,135 @@
+diff --git a/fxdesk/rates/api.py b/fxdesk/rates/api.py
+index 9d5b249..267cbb4 100644
+--- a/fxdesk/rates/api.py
++++ b/fxdesk/rates/api.py
+@@ -19,18 +19,27 @@ def list_pairs():
+     return sorted(tables.RATES)
+ 
+ 
+-def get_mid_rate(pair):
+-    """Mid rate for a pair. Works in either direction, e.g. USD/AUD."""
++def _lookup(table, pair):
+     p = _normalise(pair)
+-    if p in tables.RATES:
+-        return tables.RATES[p]
++    if p in table:
++        return table[p]
+     base, quote = p.split("/")
+     inverse = quote + "/" + base
+-    if inverse in tables.RATES:
+-        return round(1 / tables.RATES[inverse], 6)
++    if inverse in table:
++        return round(1 / table[inverse], 6)
+     raise UnknownPairError(pair)
+ 
+ 
++def get_mid_rate(pair):
++    """Mid rate for a pair. Works in either direction, e.g. USD/AUD."""
++    return _lookup(tables.RATES, pair)
++
++
++def get_previous_close(pair):
++    """Yesterday's closing mid rate for a pair. Works in either direction."""
++    return _lookup(tables.PREVIOUS, pair)
++
++
+ def get_customer_rate(pair, discount=0.0):
+     """Rate a customer gets when they hand over AUD: mid rate less our spread."""
+     return round(get_mid_rate(pair) * (1 - (tables.SPREAD - discount)), 6)
+diff --git a/fxdesk/reports/daily.py b/fxdesk/reports/daily.py
+index 04baa9a..f846dc2 100644
+--- a/fxdesk/reports/daily.py
++++ b/fxdesk/reports/daily.py
+@@ -1,6 +1,7 @@
+ """End-of-day reports for the branch manager."""
+ 
+ from fxdesk.orders.tables import ORDERS
++from fxdesk.rates import api as rates
+ from fxdesk.rates.tables import RATES
+ 
+ 
+@@ -29,3 +30,22 @@ def format_summary(summary):
+         lines.append(f"{pair:<9} {r['orders']:>6} {r['aud_in']:>8.2f} "
+                      f"{r['foreign_out']:>13.2f} {r['margin_aud']:>12.2f}")
+     return "\n".join(lines)
++
++
++def movers(threshold_pct):
++    """(pair, pct_change) for pairs whose mid rate moved more than threshold_pct
++    percent, up or down, since yesterday's close. Sorted by pair.
++
++    Pairs with no close from yesterday are left out.
++    """
++    result = []
++    for pair in rates.list_pairs():
++        try:
++            close = rates.get_previous_close(pair)
++        except rates.UnknownPairError:
++            continue
++        change = (rates.get_mid_rate(pair) - close) / close * 100
++        # Compare before rounding, so 0.504% still counts as more than 0.5%.
++        if abs(change) > threshold_pct:
++            result.append((pair, round(change, 2)))
++    return result
+diff --git a/tests/test_rates.py b/tests/test_rates.py
+index 8852231..f641708 100644
+--- a/tests/test_rates.py
++++ b/tests/test_rates.py
+@@ -15,6 +15,11 @@ class RatesTest(unittest.TestCase):
+         with self.assertRaises(rates.UnknownPairError):
+             rates.get_mid_rate("AUD/XYZ")
+ 
++    def test_previous_close(self):
++        self.assertEqual(rates.get_previous_close("AUD/USD"), 0.6488)
++        with self.assertRaises(rates.UnknownPairError):
++            rates.get_previous_close("AUD/XYZ")
++
+     def test_customer_rate_includes_spread(self):
+         self.assertEqual(rates.get_customer_rate("AUD/USD"), round(0.6512 * 0.985, 6))
+ 
+diff --git a/tests/test_reports.py b/tests/test_reports.py
+index 31551c2..0d4909e 100644
+--- a/tests/test_reports.py
++++ b/tests/test_reports.py
+@@ -1,6 +1,8 @@
+ import unittest
++from unittest.mock import patch
+ 
+ from fxdesk.orders import api as orders
++from fxdesk.rates import tables
+ from fxdesk.reports import daily
+ 
+ 
+@@ -27,6 +29,32 @@ class DailyReportTest(unittest.TestCase):
+         self.assertIn("AUD/USD", text)
+ 
+ 
++class MoversTest(unittest.TestCase):
++    def movers(self, today, close, threshold_pct):
++        with patch.object(tables, "RATES", today), patch.object(tables, "PREVIOUS", close):
++            return daily.movers(threshold_pct)
++
++    def test_loaded_rates(self):
++        self.assertEqual(daily.movers(0.5), [("AUD/GBP", 1.02), ("AUD/JPY", -0.71)])
++
++    def test_both_directions_sorted_by_pair(self):
++        self.assertEqual(
++            self.movers({"AUD/USD": 1.1, "AUD/EUR": 0.9, "AUD/GBP": 1.01},
++                        {"AUD/USD": 1.0, "AUD/EUR": 1.0, "AUD/GBP": 1.0}, 5),
++            [("AUD/EUR", -10.0), ("AUD/USD", 10.0)])
++
++    def test_exactly_at_threshold_is_left_out(self):
++        self.assertEqual(self.movers({"AUD/USD": 1.5}, {"AUD/USD": 1.0}, 50), [])
++
++    def test_threshold_uses_unrounded_change(self):
++        self.assertEqual(self.movers({"AUD/USD": 100.504}, {"AUD/USD": 100.0}, 0.5),
++                         [("AUD/USD", 0.5)])
++
++    def test_pair_without_close_is_left_out(self):
++        self.assertEqual(self.movers({"AUD/USD": 1.1, "AUD/SGD": 0.9}, {"AUD/USD": 1.0}, 1),
++                         [("AUD/USD", 10.0)])
++
++
+ from fxdesk.reports import branch
+ 
+ 
