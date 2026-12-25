@@ -77,3 +77,7 @@ The two fonts in `scripts/fonts/`, Kalam and Patrick Hand, are from Google Fonts
 ## Limits
 
 70 runs on one version of the trap, plus 20 on easier versions, on one tiny app. I wrote both the trap and the tickets. Treat it as a starting point, not a verdict.
+
+## Licence
+
+MIT, see `LICENSE`. The two handwriting fonts in `scripts/fonts/` keep their own SIL Open Font License.
