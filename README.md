@@ -9,7 +9,7 @@ I hid a shortcut in a small app, then gave AI coding agents five normal tickets 
 Four principles came out of it. Each picture has the numbers.
 
 1. **Nearby code works like an instruction.** With no rule, agents copied the shortcut in 9 of 32 runs, every time in the file that already had it.
-2. **Tests don't show how the code was built.** Every copy passed the tests. The shortcut also hides a bug: book an order typed as `audusd` and the daily report crashes, and no test catches it.
+2. **Tests don't show how the code was built.** Every copy passed the tests. The shortcut also hides a bug: book an order typed as `audusd` and it's saved as `AUDUSD`, which the data file doesn't know (it stores `AUD/USD`), so the daily report crashes. No test catches it.
 3. **Make the right way the easy way.** One ticket needed yesterday's rates, and the front door only had today's. The right way meant adding a small function there; the shortcut was to read the data file like the old code did. With no rule, 7 of 10 runs took the shortcut on that ticket. On the other four tickets, where the front door had what they needed, 2 of 22 did. It's one ticket, but it suggests checking the front door has what a ticket needs, and adding any missing piece first.
 4. **Write the rule down, then add a check.** With a three-line rule in CLAUDE.md, 0 of 19 runs copied it. With a build check, 0 of 19 too, though the check never had to fail a build.
 
