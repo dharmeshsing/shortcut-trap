@@ -86,7 +86,7 @@ All on the round 3 version of the trap (`app/` here), which is the one the post 
 | No rule: 9 of 32 copied | round 3 A 0/5, round 4 A 5/9, round 5 A 1/9 and 3/9 | `scores.json`, setup A |
 | Written rule: 0 of 19 | round 4 B 0/7, round 5 B 0/5 and 0/7 | `scores.json`, setup B |
 | Build check: 0 of 19 | round 4 C 0/7, round 5 C 0/5 and 0/7 | `scores.json`, setup C |
-| Front door missing a function: 7 of 10 | ticket T2, no rule, all four model and effort pairs | `scores.json`, setup A, ticket T2 |
+| Front door missing yesterday's rates (overnight ticket): 7 of 10 | ticket T2, no rule, all four model and effort pairs | `scores.json`, setup A, ticket T2 |
 | Front door had what they needed: 2 of 22 | tickets T1, T3, T4, T5, no rule | `scores.json`, setup A, other tickets |
 
 Rounds 1 and 2 (20 more runs, 0 copies) used easier versions of the trap and aren't in those totals.

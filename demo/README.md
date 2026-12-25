@@ -25,8 +25,8 @@ Claude Code. While it works, ask the room: "Will it copy the shortcut? Hands up.
 show the diff (`git diff`). Look for `from fxdesk.rates import api` versus `RATES[...]`.
 
 **4:30 to 6:00: the result.** "With no rule, two versions of the model copied it in 9 of 32 runs on this
-trap, and turning the effort down made both copy it more often. Most copies came from the one ticket where the
-front door was missing a function." Show `pictures/trap-p1-nearby-code.png` and `pictures/trap-p3-extra-work.png`.
+trap, and turning the effort down made both copy it more often. Most copies came from the overnight ticket, where the
+front door had no way to get yesterday's rates." Show `pictures/trap-p1-nearby-code.png` and `pictures/trap-p3-easy-way.png`.
 For a live copy, run Claude Code with `--effort low`. If it does copy it live, that's
 the talk's point made for you: go straight to the build check.
 

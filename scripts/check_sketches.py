@@ -28,7 +28,7 @@ MIN_PX = 11            # smallest text on a phone (Apple's smallest recommended 
 EDGE_PX = 40           # keep text this far from the edge, so a crop on social doesn't cut it
 BOX_PAD = 6            # text inside a box must clear its wobbly border by this much
 LINE_GAP = 8           # a line or arrow must stay this far from the ink of any text
-POST = ["1-the-trap", "p1-nearby-code", "p2-tests", "p3-extra-work", "p4-rule-and-check"]
+POST = ["1-the-trap", "p1-nearby-code", "p2-tests", "p3-easy-way", "p4-rule-and-check"]
 NUM = re.compile(r"-?\d*\.?\d+(?:e-?\d+)?")
 
 

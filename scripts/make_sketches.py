@@ -299,11 +299,28 @@ def build():
                 + text(frac, 1010, y + 88, 54, c, BOLD, "end"))
 
 
-    p3 = svg(title2("Watch where the right way", "is more work", "No rule, both models, both effort levels. Red is a copy.",
-        bar_row(330, "One ticket: front door missing a function", 10, 7, "7 of 10")
-        + bar_row(530, "Four tickets: front door had what they needed", 22, 2, "2 of 22")
-        + text("On that one ticket, the quick way was to read", 70, 790, 40, INK)
-        + text("the data file, like the code next to it did.", 70, 838, 40, INK)))
+    def dashed_box(x, y, w, h, color):
+        pts = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
+        return mark("box", "".join(line(*pts[i], *pts[(i + 1) % 4], color, 4, dash=True, passes=1) for i in range(4)),
+                    x=x, y=y, w=w, h=h, fill="none")
+
+    p3 = svg(title2("Make the right way", "the easy way", "The overnight ticket needed yesterday's rates.",
+        box(70, 310, 320, 170, INK, GREYBG)
+        + text("Overnight", 230, 380, 46, INK, BOLD, "middle") + text("report", 230, 435, 46, INK, BOLD, "middle")
+        + box(600, 230, 410, 230, GREEN, GREENBG)
+        + text("Front door", 805, 292, 48, INK, BOLD, "middle")
+        + text("today's rates", 805, 342, 38, GREEN, None, "middle")
+        + dashed_box(618, 364, 374, 74, OCHRE_D)
+        + text("yesterday's: missing", 805, 413, 36, OCHRE_D, BOLD, "middle")
+        + box(600, 530, 410, 160, RED, REDBG)
+        + text("Data file", 805, 592, 48, INK, BOLD, "middle")
+        + text("today's and yesterday's", 805, 645, 36, RED, None, "middle")
+        + curve([(396, 405), (470, 425), (540, 415), (606, 402)], GREEN)
+        + text("right way:", 410, 318, 36, GREEN, BOLD) + text("add it", 410, 360, 36, GREEN, BOLD)
+        + curve([(396, 450), (470, 520), (520, 600), (588, 610)], RED, dash=True)
+        + text("shortcut", 360, 600, 36, RED, BOLD, "end")
+        + text("No rule: 7 of 10 runs took the shortcut here.", 70, 770, 38, INK)
+        + text("Where the front door had what they needed: 2 of 22.", 70, 815, 36, MUTED)))
 
 
     def cell(x, y, copied, total):
@@ -336,7 +353,7 @@ def build():
 
 
     return {"1-the-trap": one, "2-the-agent": two, "3-results": three, "4-the-bug": four, "5-the-fix": five,
-            "p1-nearby-code": p1, "p2-tests": p2, "p3-extra-work": p3, "p4-rule-and-check": p4}
+            "p1-nearby-code": p1, "p2-tests": p2, "p3-easy-way": p3, "p4-rule-and-check": p4}
 
 
 if __name__ == "__main__":
